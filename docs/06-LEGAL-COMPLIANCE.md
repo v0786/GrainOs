@@ -1,0 +1,2 @@
+# Compliance research
+Before sales verify applicable FSSAI registration/licence, GST, Legal Metrology, packaging labels, weighing scale compliance, Maharashtra establishment rules, food-grade storage and batch traceability. Verify interstate obligations before expansion. No approvals obtained.

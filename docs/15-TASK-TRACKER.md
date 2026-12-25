@@ -1,0 +1,22 @@
+# Phase 0 tracker
+All tasks pending validation; initial documents are drafts.
+- [ ] P0-01: Vision
+- [ ] P0-02: Business model
+- [ ] P0-03: Grain varieties
+- [ ] P0-04: Regional sourcing
+- [ ] P0-05: Competitors
+- [ ] P0-06: Customer segments
+- [ ] P0-07: Society demand
+- [ ] P0-08: Legal compliance
+- [ ] P0-09: Startup investment
+- [ ] P0-10: Unit economics
+- [ ] P0-11: Subscription plans
+- [ ] P0-12: Supplier onboarding
+- [ ] P0-13: Quality standards
+- [ ] P0-14: Procurement and delivery
+- [ ] P0-15: Pilot plan
+- [ ] P0-16: PRD
+- [ ] P0-17: Architecture
+- [ ] P0-18: Database
+- [ ] P0-19: Roadmap
+- [ ] P0-20: Agent rules

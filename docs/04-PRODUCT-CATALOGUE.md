@@ -1,0 +1,2 @@
+# Initial catalogue
+Rice: Indrayani, Ambemohar, Kolam, Basmati, Sona Masoori, brown rice. Wheat: Sharbati, Lokwan, Khapli, regular wheat. Separate millet division: white/yellow jwari, bajri, red/white nachni. Proposed packs 1, 5, 10, 25 kg; validate demand, grade and packaging.

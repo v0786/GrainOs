@@ -1,0 +1,2 @@
+# UX principles
+Mobile-first, accessible, multilingual-ready, low-bandwidth friendly. Show variety, origin, grade, pack weight, price and delivery date clearly. Simple household ordering and society consolidated views. Validate with pilot households before design freeze.

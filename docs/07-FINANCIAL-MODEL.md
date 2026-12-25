@@ -1,0 +1,2 @@
+# Financial assumptions
+Illustrative lean pilot budget INR 10,000: samples 1500, visits 1000, marketing 500, packaging 1000, compliance allowance 2000, delivery 1000, contingency 3000. Actual costs may exceed estimates. Example monthly household spend 1500; 25 households = 37500 revenue. At assumed 15% gross margin = 5625 before operating expenses. Validate landed costs, spoilage, refunds, taxes, working capital and contribution margin.

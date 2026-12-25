@@ -1,0 +1,2 @@
+# Research plan
+Interview 30 households and 20 societies; visit Vashi APMC and interview five wholesalers. Record preferences, consumption, current prices, quality concerns, subscription willingness, competitors and delivery expectations. All results pending.

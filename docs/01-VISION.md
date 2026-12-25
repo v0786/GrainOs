@@ -1,0 +1,2 @@
+# Vision
+Become a pan-India household grain-stock partner through society bulk procurement and recurring deliveries. Start with one society in Airoli and 25 paying households. Scale only after repeat demand and positive unit economics.

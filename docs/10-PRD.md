@@ -1,0 +1,2 @@
+# Draft PRD
+Actors: household, society coordinator, operations staff, supplier, admin. Proposed capabilities: catalogue, society registration, household orders, bulk consolidation, procurement, inventory, quality batches, invoicing, payments, subscriptions, delivery, returns and reporting. MVP scope pending pilot evidence. No implementation approved.

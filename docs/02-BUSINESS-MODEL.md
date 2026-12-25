@@ -1,0 +1,2 @@
+# Business model
+Collect household pre-orders, consolidate by society, source from verified wholesalers, inspect, pack and deliver. Offer one-time orders then monthly, quarterly, half-yearly and annual scheduled deliveries. Earn product margin; measure landed cost and delivery cost. Avoid speculative inventory and fixed annual pricing without supplier contracts.

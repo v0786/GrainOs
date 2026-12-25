@@ -1,0 +1,2 @@
+# Roadmap
+P0 research and validation; P1 supplier network and society pilot; P2 procurement/inventory/orders; P3 customer and society portal; P4 subscriptions/payments; P5 packaging/logistics; P6 supplier portal; P7 multi-city; P8 pan-India; P9 automation. Each phase requires evidence and QA before advancement.

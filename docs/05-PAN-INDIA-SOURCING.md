@@ -1,0 +1,2 @@
+# Sourcing
+Start with verified wholesalers. Research Maharashtra grains, MP wheat, Punjab/Haryana rice, Karnataka millets, Gujarat suppliers and FPOs. Validate origin claims, invoices, quality, minimum quantities, freight, replacement terms and backup suppliers. No suppliers verified yet.

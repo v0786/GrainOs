@@ -1,0 +1,2 @@
+# Subscription model
+Trial orders first. Monthly, quarterly, half-yearly and annual plans with scheduled deliveries. Custom quantities, pauses, rescheduling, cancellation and refunds. Transparent price revision and consent. Avoid annual fixed price commitments without contracts.

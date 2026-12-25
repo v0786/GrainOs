@@ -1,0 +1,2 @@
+# Conceptual data model
+Regions, societies, households, users, suppliers, products, varieties, units, price quotes, orders, order items, purchase orders, inventory batches, quality inspections, subscriptions, invoices, payments, deliveries, refunds and audit events. Define keys, constraints and access rules after PRD approval.

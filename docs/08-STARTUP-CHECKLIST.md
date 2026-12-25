@@ -1,0 +1,13 @@
+# Startup checklist
+- [ ] Learn grain varieties, quality, moisture, storage, pricing and seasonality.
+- [ ] Visit wholesale market; interview five suppliers.
+- [ ] Identify 20 societies and interview 30 households.
+- [ ] Collect samples, quotes, invoices, backup suppliers and replacement terms.
+- [ ] Complete applicable registrations and compliance before sales.
+- [ ] Finalise 15-product catalogue, packaging and landed-cost pricing.
+- [ ] Set up business payments, WhatsApp catalogue, order form, invoices and refund policy.
+- [ ] Obtain society permission, demonstrate samples and collect 25 confirmed orders.
+- [ ] Consolidate orders, procure, inspect, weigh, pack, label, invoice and deliver.
+- [ ] Confirm delivery, resolve complaints and calculate actual profit.
+- [ ] Collect feedback and target 10 repeat subscribers.
+- [ ] Expand sourcing, societies and cities only after validation.

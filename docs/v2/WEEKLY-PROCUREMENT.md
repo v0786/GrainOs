@@ -1,0 +1,29 @@
+# Weekly collective procurement — owner-approved operating plan
+Date: 2026-12-25. This policy supersedes conflicting order timing and procurement assumptions in earlier documentation. Implementation remains pending.
+
+## Weekly cycle (Asia/Kolkata)
+- Monday–Tuesday: collect nonbinding requirements, deduplicated by household and delivery cluster. Default cutoff Tuesday 21:00.
+- Wednesday–Friday: verify vendor stock, quality, rates and delivery terms; issue individual versioned quotations (target Wednesday noon); allow changes, withdrawal, explicit confirmation and optional payment. First fulfilled order per household is COD/UPI on delivery; subsequent orders require verified full prepayment before Friday cutoff. No payment during requirement collection.
+- Friday 18:00: close changes and ordinary change-of-mind cancellation; lock only explicitly confirmed current quotations after owner batch approval. Generate vendor PO from locked quantities only.
+- Saturday–Sunday: procurement, packing, shipment and scheduled delivery, subject to vendor and society approval. Default Saturday shipment, Sunday delivery.
+- Publish actual dates and cutoffs before collection. Weekday/time defaults are configurable. Late requirements go to next cycle with consent.
+
+## Threshold and trust
+Revised proposed eligibility: 25 unique active families OR 750 kg per society (or owner-approved compatible delivery cluster) triggers quotation, not automatic purchase. Both are configurable defaults; vendor MOQ and estimated direct contribution of at least INR 1,000 must also pass before dispatch. If below target, save requirements, report real count and remaining families, explain dispatch cannot yet be confirmed, and offer withdrawal or consent-based rollover. Owner may combine nearby compatible clusters; no automatic threshold waiver. Recheck confirmed quantities, costs, supplier availability and viability before PO; if confirmed demand fails both eligibility thresholds or viability/MOQ fails, hold for owner review, do not silently dispatch. No stock speculation, false savings or guaranteed delivery before approval. Changes invalidate prior quote confirmation; no substitutions without consent.
+No change-of-mind returns after fulfilment; preserve applicable consumer remedies for defects, contamination, incorrect product or weight. Disclose policy before confirmation. If GrainOS cannot fulfil, notify and refund any applicable advance. Record exceptions and audit trail.
+
+## Delivery
+Vendor transport estimate INR 3/kg to designated society point; verify unloading, multiple stops, minimum quantity and payment terms. Collect society permission, fees, access, lift, floor, time slot and collection/doorstep preference. Label bags by order, generate manifest, verify weight and quality, reconcile delivery and payment. No permanent storage initially. Include labour, trolley, society fees and all transport in batch viability. Delivery pricing changes require owner approval; existing pricing remains until then.
+
+## WhatsApp and dashboard
+Use official Meta Cloud API, test before production. QR campaigns for pamphlets, exhibitions, videos and referrals route into household registration, requirement capture, progress, quote, confirmation, modification/cancellation, dispatch and receipt. Use actual counts only; no disclosure of other households. Consent, approved templates and opt-out apply. Dashboard shows cluster/week, unique active families, kg by variety, confirmed/unconfirmed counts, cutoff, vendor costs, expected contribution, payment and delivery status. Notify owner when threshold reached and at lock deadline.
+State flow: collecting -> threshold_met -> quoting -> confirming -> approved_locked -> vendor_ordered -> shipped -> delivered -> reconciled; hold/rollover/cancel branches. Separate requirement, quote, order, payment and batch state. Server-side deadline enforcement, idempotent webhook/jobs, immutable locked snapshots and audited exceptions.
+
+## Implementation mapping
+P01 household dedupe/cluster; P03 quote versions and price lock; P04 weekly batch state, threshold, PO approval; P05 WhatsApp routing and reminders; P06 delivery manifest, payments and refunds; P07 scheduler/rollover; P09 end-to-end acceptance. Preserve existing task IDs; no task marked complete by this document.
+QA: test 24 vs 25 families, duplicate household, withdrawal, quote revision, cutoff boundaries IST, unconfirmed exclusion, owner approval, failed batch/rollover, duplicate webhook, payment reconciliation, quality claims and no unauthorized PO. Commit and verify remote after QA.
+## Open operational dependencies
+Supplier credit and transport terms, society fees/access, actual delivery rates, compliance, production WhatsApp credentials and template approval remain unverified. No live automation activated.
+
+## Repeat prepaid policy and dispatch revision (2026-12-25)
+First successful delivery per family earns repeat status, including new families in existing societies. Repeat orders require full verified payment by Friday 18:00; no automatic debits or compulsory membership. Disclose terms before confirmation; payment links via verified business account; verify server-side and deduplicate webhooks. Unpaid repeat orders excluded from locked PO. Refund eligible cancellations before cutoff and unfulfilled orders; maintain refund reserves and record advances as liabilities until fulfilment. Verify settled funds and vendor credit before procurement. Revalidate 25 families OR 750 kg on confirmed orders, vendor MOQ, INR 1,000 minimum estimated contribution after direct costs, society permission and owner approval. Thresholds and contribution floor are proposed pilot defaults pending vendor validation. QA adds 749/750 kg boundaries, COD eligibility, repeat prepayment, refunds, settlement delays and mixed batches. No changes to existing markup or delivery pricing without approval.

@@ -1,0 +1,2 @@
+# Architecture draft
+Separate customer, society, supplier and operations interfaces backed by shared procurement, inventory, orders, subscriptions and delivery services. Evaluate ShopOS integration before selecting stack. Require role-based access, privacy, auditability, payment idempotency and batch traceability. Technology choices pending.
