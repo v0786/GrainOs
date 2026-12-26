@@ -13,7 +13,15 @@ export async function createClient() {
         getAll() {
           return cookieStore.getAll().map(({ name, value }) => ({ name, value }));
         },
-        setAll() {},
+        setAll(cookiesToSet: { name: string; value: string; options?: any }[]) {
+          try {
+            cookiesToSet.forEach(({ name, value, options }) => {
+              (cookieStore as any).set(name, value, options);
+            });
+          } catch {
+            // setAll can be called from a Server Component; ignore when immutable.
+          }
+        },
       },
     }
   );

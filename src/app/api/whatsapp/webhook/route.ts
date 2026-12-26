@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { verifyMetaSignature } from "@/lib/crypto";
 import { WHATSAPP_CONFIG } from "@/lib/supabase";
-import { createSupabaseClient } from "@/lib/supabase";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { runAgent } from "@/lib/ai";
 
 export const runtime = "nodejs";
 
@@ -41,48 +42,37 @@ export async function POST(request: Request) {
   const changes = entry?.["changes"] as Array<Record<string, unknown>> | undefined;
   const change = changes?.[0];
   const value = change?.["value"] as Record<string, unknown> | undefined;
-
-  if (!value) {
-    return NextResponse.json({ received: true }, { status: 200 });
-  }
+  if (!value) return NextResponse.json({ received: true }, { status: 200 });
 
   const messages = value["messages"] as Array<Record<string, unknown>> | undefined;
-  const contacts = value["contacts"] as Array<Record<string, unknown>> | undefined;
   const statuses = value["statuses"] as Array<Record<string, unknown>> | undefined;
-  const messagingProduct = value["messaging_product"] as string;
   const metadata = value["metadata"] as Record<string, unknown> | undefined;
   const phoneNumberId = metadata?.["phone_number_id"] as string | undefined;
 
-  // Handle message status updates (delivery/read)
+  // Status updates (delivery/read)
   if (statuses && statuses.length > 0) {
     for (const status of statuses) {
-      const waMessageId = status["id"] as string | undefined;
-      const statusText = status["status"] as string | undefined;
-      const timestamp = status["timestamp"] as string | undefined;
-      // TODO: persist delivery/read receipt to message_log / audit
-      console.log("Message status:", waMessageId, statusText, timestamp);
+      console.log("Message status:", status["id"], status["status"], status["timestamp"]);
     }
     return NextResponse.json({ received: true }, { status: 200 });
   }
 
-  // Handle incoming messages
   if (messages && messages.length > 0) {
-    const supabase = createSupabaseClient();
+    const supabase = createAdminClient();
 
     for (const message of messages) {
-      const from = message["from"] as string | undefined;
+      const from = (message["from"] as string | undefined) || "";
       const messageId = message["id"] as string | undefined;
-      const timestamp = message["timestamp"] as string | undefined;
-      const type = message["type"] as string | undefined;
+      const type = (message["type"] as string | undefined) || "unknown";
 
-      // Idempotency: skip if we already processed this message id
+      // Idempotency
       if (messageId) {
         const existing = await (supabase as any)
           .from("inbox_events")
           .select("id")
           .eq("whatsapp_message_id", messageId)
           .maybeSingle();
-        if (existing.data) continue;
+        if (existing?.data) continue;
       }
 
       let bodyText = "";
@@ -93,229 +83,104 @@ export async function POST(request: Request) {
         const listReply = interactive["list_reply"] as { id?: string; title?: string } | undefined;
         const buttonReply = interactive["button_reply"] as { id?: string; title?: string } | undefined;
         bodyText = listReply?.title || buttonReply?.title || listReply?.id || buttonReply?.id || "";
+      } else {
+        bodyText = `[${type} message]`;
       }
 
-      // Record inbound message
+      const normalized = from.replace(/\D/g, "");
+      const { data: contact } = await (supabase as any)
+        .from("contacts")
+        .select("id, org_id, family_id, name, phone_e164")
+        .eq("phone_e164", normalized)
+        .maybeSingle();
+
+      const orgId = contact?.org_id || process.env.DEFAULT_ORG_ID || "";
       await (supabase as any).from("inbox_events").insert({
+        org_id: orgId || null,
+        contact_id: contact?.id || null,
         direction: "inbound",
-        message_type: type || "unknown",
+        message_type: type,
         body: bodyText,
-        whatsapp_message_id: messageId,
+        whatsapp_message_id: messageId || null,
       });
 
-      // Route to handler based on message content
-      await routeIncomingMessage(supabase, from, bodyText);
+      // Route through 8-layer AI agent (falls back to menu if AI not configured)
+      const reply = await generateReply({ orgId, contact, normalized, bodyText });
+      await sendWhatsAppText(normalized, reply);
+
+      await (supabase as any).from("outbox_jobs").insert({
+        org_id: orgId || null,
+        contact_id: contact?.id || null,
+        to_phone: normalized,
+        body: reply,
+        status: "sent",
+        attempts: 1,
+      });
     }
   }
 
   return NextResponse.json({ received: true }, { status: 200 });
 }
 
-async function routeIncomingMessage(
-  supabase: ReturnType<typeof createSupabaseClient>,
-  from: string | undefined,
-  body: string
-) {
-  if (!from) return;
-
-  // Normalize phone to E.164 digits without +
-  const normalized = from.replace(/\D/g, "");
-
-  // Look up contact by phone
-  const { data: contact } = await (supabase as any)
-    .from("contacts")
-    .select("*, families(*)")
-    .eq("phone_e164", normalized)
-    .maybeSingle();
-
-  const lower = body.toLowerCase().trim();
-
-  if (lower === "hi" || lower === "hello" || lower === "menu" || lower === "start") {
-    await sendWelcomeMenu(supabase, normalized, contact);
-    return;
+async function generateReply(ctx: { orgId: string; contact: any; normalized: string; bodyText: string }): Promise<string> {
+  const { orgId, contact, normalized, bodyText } = ctx;
+  // If NVIDIA key is set, use the 8-layer agent
+  if (process.env.NVIDIA_API_KEY && orgId) {
+    try {
+      const result = await runAgent({
+        orgId,
+        actorRole: "customer",
+        channel: "whatsapp",
+        contactPhone: normalized,
+        familyId: contact?.family_id || undefined,
+        messages: [{ role: "user", content: bodyText }],
+      });
+      return result.reply;
+    } catch (err) {
+      console.error("AI agent error, falling back to menu:", err);
+    }
   }
-
-  if (lower === "register" || lower === "signup") {
-    await sendRegistrationFlow(supabase, normalized, contact);
-    return;
-  }
-
-  if (lower === "order" || lower === "orders") {
-    await sendOrderMenu(supabase, normalized, contact);
-    return;
-  }
-
-  if (lower === "track" || lower === "tracking") {
-    await sendTrackingMenu(supabase, normalized, contact);
-    return;
-  }
-
-  if (lower === "help" || lower === "support") {
-    await sendSupportMessage(supabase, normalized, contact);
-    return;
-  }
-
-  // Default: show main menu
-  await sendWelcomeMenu(supabase, normalized, contact);
+  // Fallback deterministic menu
+  return fallbackReply(contact, bodyText);
 }
 
-async function sendWelcomeMenu(supabase: ReturnType<typeof createSupabaseClient>, to: string, contact: any) {
+function fallbackReply(contact: any, body: string): string {
   const name = contact?.name || "there";
-  const isRegistered = Boolean(contact);
-
-  const sections = [
-    {
-      title: "Main menu",
-      rows: [
-        { id: "register", title: "Register family", description: "Join your society" },
-        { id: "rates", title: "Daily rates", description: "Wheat, rice, millets" },
-        { id: "order", title: "Place order", description: "25/30 kg packs" },
-        { id: "track", title: "Track delivery", description: "Order status" },
-        { id: "support", title: "Human support", description: "Talk to staff" },
-      ],
-    },
-  ];
-
-  const body = `Namaste ${name}! 🌾\nWelcome to GrainOS. I can help you register, check daily rates, place orders and track deliveries.\n\n${isRegistered ? "Your family is already registered." : "Not registered yet? Tap 'Register family' to begin."}`;
-
-  await fetch(`${WHATSAPP_CONFIG.baseUrl}/${WHATSAPP_CONFIG.phoneNumberId}/messages`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${WHATSAPP_CONFIG.accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      messaging_product: "whatsapp",
-      to,
-      type: "interactive",
-      interactive: { type: "list", body: { text: body }, action: { button: "Menu", sections } },
-    }),
-  });
+  const lower = body.toLowerCase().trim();
+  if (lower.includes("register") || lower.includes("signup")) {
+    if (contact) return "You are already registered with GrainOS. Reply 'rates', 'order', or 'track'.";
+    return "To register, please share: Society name, Building/Wing, Flat number, Family name, Your name. (Reply in one message.)";
+  }
+  if (lower.includes("rate") || lower.includes("price")) {
+    return "Daily rates: please check with GrainOS staff for today's approved rates (rates are confirmed before quoting). Reply 'order' to place a requirement.";
+  }
+  if (lower.includes("order")) {
+    if (!contact) return "Please register first to place an order. Reply 'register'.";
+    return "To place an order, reply with: grain (wheat/rice/jowar/bajra/nachni), quantity (25kg/30kg), and delivery society. We'll confirm the quote before locking.";
+  }
+  if (lower.includes("track")) {
+    if (!contact) return "Please register first to track deliveries. Reply 'register'.";
+    return "Tracking: your latest order status will be shared here. Reply 'support' to talk to staff.";
+  }
+  if (lower.includes("help") || lower.includes("support")) {
+    return "Support: reply with your query and a GrainOS staff member will assist you shortly. You can also ask for 'rates', 'order', or 'track'.";
+  }
+  return `Namaste ${name}! 🌾 Welcome to GrainOS.\nReply with: register | rates | order | track | support`;
 }
 
-async function sendRegistrationFlow(supabase: ReturnType<typeof createSupabaseClient>, to: string, contact: any) {
-  if (contact) {
-    await fetch(`${WHATSAPP_CONFIG.baseUrl}/${WHATSAPP_CONFIG.phoneNumberId}/messages`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${WHATSAPP_CONFIG.accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to,
-        type: "text",
-        text: { body: "You are already registered with GrainOS. Tap Menu to order or check rates." },
-      }),
-    });
+async function sendWhatsAppText(to: string, body: string) {
+  if (!WHATSAPP_CONFIG.accessToken || !WHATSAPP_CONFIG.phoneNumberId) {
+    console.log("[WhatsApp not configured] would send to", to, ":", body);
     return;
   }
-
   await fetch(`${WHATSAPP_CONFIG.baseUrl}/${WHATSAPP_CONFIG.phoneNumberId}/messages`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${WHATSAPP_CONFIG.accessToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      messaging_product: "whatsapp",
-      to,
-      type: "text",
-      text: { body: "To register, please provide:\n1. Society name\n2. Building / Wing\n3. Flat number\n4. Family name\n5. Your name and relationship\n\nReply with these details separated by commas." },
-    }),
-  });
+    body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body } }),
+  }).catch((e) => console.error("WhatsApp send failed", e));
 }
 
-async function sendOrderMenu(supabase: ReturnType<typeof createSupabaseClient>, to: string, contact: any) {
-  if (!contact) {
-    await fetch(`${WHATSAPP_CONFIG.baseUrl}/${WHATSAPP_CONFIG.phoneNumberId}/messages`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${WHATSAPP_CONFIG.accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to,
-        type: "text",
-        text: { body: "Please register first to place an order. Reply 'register'." },
-      }),
-    });
-    return;
-  }
 
-  const sections = [
-    {
-      title: "Order",
-      rows: [
-        { id: "order_wheat", title: "Wheat 25kg", description: "₹/kg" },
-        { id: "order_rice", title: "Rice 25kg", description: "₹/kg" },
-        { id: "order_millet", title: "Millets 25kg", description: "Jowar/Bajra/Nachni" },
-        { id: "order_history", title: "Order history", description: "Past purchases" },
-      ],
-    },
-  ];
-
-  await fetch(`${WHATSAPP_CONFIG.baseUrl}/${WHATSAPP_CONFIG.phoneNumberId}/messages`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${WHATSAPP_CONFIG.accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      messaging_product: "whatsapp",
-      to,
-      type: "interactive",
-      interactive: { type: "list", body: { text: "Select what to order:" }, action: { button: "Order", sections } },
-    }),
-  });
-}
-
-async function sendTrackingMenu(supabase: ReturnType<typeof createSupabaseClient>, to: string, contact: any) {
-  if (!contact) {
-    await fetch(`${WHATSAPP_CONFIG.baseUrl}/${WHATSAPP_CONFIG.phoneNumberId}/messages`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${WHATSAPP_CONFIG.accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to,
-        type: "text",
-        text: { body: "Please register first to track deliveries. Reply 'register'." },
-      }),
-    });
-    return;
-  }
-
-  await fetch(`${WHATSAPP_CONFIG.baseUrl}/${WHATSAPP_CONFIG.phoneNumberId}/messages`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${WHATSAPP_CONFIG.accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      messaging_product: "whatsapp",
-      to,
-      type: "text",
-      text: { body: "Tracking: Your latest orders will appear here once dispatched. Contact support for delivery details." },
-    }),
-  });
-}
-
-async function sendSupportMessage(supabase: ReturnType<typeof createSupabaseClient>, to: string, contact: any) {
-  await fetch(`${WHATSAPP_CONFIG.baseUrl}/${WHATSAPP_CONFIG.phoneNumberId}/messages`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${WHATSAPP_CONFIG.accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      messaging_product: "whatsapp",
-      to,
-      type: "text",
-      text: { body: "Need help? Reply with your query and a GrainOS staff member will assist you shortly." },
-    }),
-  });
-}

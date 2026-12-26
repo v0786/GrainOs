@@ -1,16 +1,11 @@
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({
-    request: {
-      headers: request.headers,
-    },
+    request: { headers: request.headers },
   });
-
-  const cookieStore = await cookies();
 
   const supabase = (createServerClient as any)(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -18,9 +13,15 @@ export async function middleware(request: NextRequest) {
     {
       cookies: {
         getAll() {
-          return cookieStore.getAll().map(({ name, value }) => ({ name, value }));
+          return request.cookies.getAll().map(({ name, value }) => ({ name, value }));
         },
-        setAll() {},
+        setAll(cookiesToSet: { name: string; value: string; options?: any }[]) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request: { headers: request.headers } });
+          cookiesToSet.forEach(({ name, value, options }) => {
+            response.cookies.set(name, value, options);
+          });
+        },
       },
     }
   );
